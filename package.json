@@ -1,0 +1,50 @@
+{
+  "name": "trama",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": "^22.22.3 || >=24.15"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "db:start": "node scripts/postgres.mjs",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node --env-file=.env prisma/seed.mjs",
+    "postinstall": "prisma generate && nuxt prepare",
+    "dev": "nuxt dev --host 127.0.0.1 --port 3210",
+    "build": "nuxt build",
+    "typecheck": "nuxt typecheck",
+    "start": "node .output/server/index.mjs",
+    "test": "node --test tests/access.test.mjs",
+    "test:details": "node tests/details.e2e.mjs",
+    "test:integration": "node --env-file=.env --test tests/permissions.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.0",
+    "@nuxt/ui": "4.13.3",
+    "@pinia/nuxt": "^0.11.3",
+    "@prisma/client": "6.19.0",
+    "h3": "^1.15.11",
+    "lucide-vue-next": "^0.577.0",
+    "nodemailer": "^10.6.7",
+    "nuxt": "4.7.1",
+    "pinia": "^3.0.4",
+    "tailwindcss": "^4.1.0",
+    "vue": "^3.5.0",
+    "vue-router": "^5.5.3",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "^1.2.0",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
+    "embedded-postgres": "17.12.0-beta.19",
+    "jiti": "^2.7.0",
+    "node-mock-http": "^1.0.5",
+    "playwright-core": "^1.58.0",
+    "prettier": "^3.6.0",
+    "prisma": "6.19.0",
+    "typescript": "~5.9.3",
+    "vue-tsc": "^3.2.0"
+  }
+}

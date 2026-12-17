@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  REVIEW
+  PAUSED
+  DONE
+}
+
+enum TaskStatus {
+  TODO
+  DOING
+  DONE
+}
+
+enum FeedbackType {
+  BUG
+  NOTE
+}
+
+model Project {
+  id              String           @id @default(cuid())
+  name            String
+  client          String
+  clientEmail     String?
+  description     String           @default("")
+  cover           Int
+  status          ProjectStatus    @default(ACTIVE)
+  deadline        String?
+  favorite        Boolean          @default(false)
+  token           String?          @unique
+  createdAt       DateTime         @default(now())
+  tasks           Task[]
+  feedback        Feedback[]
+  financesVisible Boolean          @default(false)
+  movements       Movement[]
+  resources       Resource[]
+  milestones      Milestone[]
+  sprints         Sprint[]
+  accounts        ServiceAccount[]
+}
+
+enum SprintState {
+  PLANNED
+  ACTIVE
+  DONE
+}
+
+model Sprint {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  goal      String
+  startDate String?
+  endDate   String?
+  position  Int
+  state     SprintState @default(PLANNED)
+  tasks     Task[]
+
+  @@index([projectId, position])
+}
+
+model ServiceAccount {
+  id                String   @id @default(cuid())
+  sharedWithClient  Boolean  @default(false)
+  submittedByClient Boolean  @default(false)
+  projectId         String
+  project           Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  provider          String
+  username          String
+  owner             String
+  url               String
+  secret            String?
+  notes             String
+  createdAt         DateTime @default(now())
+
+  @@index([projectId])
+}
+
+enum MilestoneKind {
+  IOS
+  ANDROID
+  BOTH
+  CUSTOM
+}
+
+enum MailStatus {
+  UNSENT
+  SENDING
+  SENT
+  FAILED
+  UNCERTAIN
+}
+
+model Milestone {
+  id          String        @id @default(cuid())
+  projectId   String
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind        MilestoneKind
+  title       String
+  version     String
+  date        String
+  notes       String
+  createdAt   DateTime      @default(now())
+  mailStatus  MailStatus    @default(UNSENT)
+  recipient   String?
+  attemptedAt DateTime?
+  sentAt      DateTime?
+
+  @@unique([projectId, title, version, date])
+  @@index([projectId, date])
+}
+
+model Task {
+  id         String     @id @default(cuid())
+  sprintId   String?
+  sprint     Sprint?    @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  feedbackId String?    @unique
+  feedback   Feedback?  @relation(fields: [feedbackId], references: [id], onDelete: SetNull)
+  title      String
+  status     TaskStatus @default(TODO)
+  assignee   String     @default("")
+  deadline   String?
+  createdAt  DateTime   @default(now())
+  projectId  String
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([sprintId])
+}
+
+model Feedback {
+  id        String       @id @default(cuid())
+  task      Task?
+  type      FeedbackType
+  body      String
+  author    String
+  resolved  Boolean      @default(false)
+  files     Attachment[]
+  createdAt DateTime     @default(now())
+  projectId String
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+enum MovementKind {
+  BUDGET
+  PAYMENT
+  EXPENSE
+}
+
+enum Currency {
+  ARS
+  USD
+  EUR
+}
+
+model Movement {
+  id           String       @id @default(cuid())
+  projectId    String
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind         MovementKind
+  concept      String
+  amount       Decimal      @db.Decimal(14, 2)
+  currency     Currency
+  date         String
+  notes        String       @default("")
+  approved     Boolean      @default(false)
+  revision     Int          @default(1)
+  decidedAt    DateTime?
+  decidedBy    String?
+  decisionNote String?
+  files        Attachment[]
+  createdAt    DateTime     @default(now())
+
+  @@index([projectId])
+}
+
+model Attachment {
+  id         String    @id @default(cuid())
+  filename   String
+  size       Int
+  data       Bytes
+  feedbackId String?
+  feedback   Feedback? @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  movementId String?
+  movement   Movement? @relation(fields: [movementId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackId])
+  @@index([movementId])
+}
+
+model Resource {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  url       String
+  username  String
+  secret    String?
+  notes     String
+  visible   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
